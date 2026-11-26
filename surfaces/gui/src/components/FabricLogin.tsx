@@ -7,12 +7,15 @@ const INPUT =
   "w-full px-3 py-2 rounded-lg border border-line bg-paper text-[13px] text-ink outline-none focus:border-accent";
 
 export function FabricLogin({ onSignedIn }: { onSignedIn: () => void }) {
-  const [username, setUsername] = useState("dr.md");
-  const [password, setPassword] = useState("test");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // Fail closed: no request leaves until the person has typed both a username and a password.
+  const canSignIn = !busy && username.trim() !== "" && password !== "";
   const submit = async () => {
+    if (!canSignIn) return;
     setBusy(true);
     setError(null);
     try {
@@ -57,7 +60,7 @@ export function FabricLogin({ onSignedIn }: { onSignedIn: () => void }) {
         <button
           type="submit"
           className="w-full text-[13px] px-3 py-2 rounded-lg bg-accent text-white disabled:opacity-40"
-          disabled={busy}
+          disabled={!canSignIn}
         >
           {busy ? "Signing in…" : "Sign in"}
         </button>

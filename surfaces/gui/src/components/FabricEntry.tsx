@@ -20,8 +20,8 @@ const BTN = "text-[13px] px-3 py-2 rounded-lg bg-accent text-white disabled:opac
 
 export function FabricEntry() {
   const [signedIn, setSignedIn] = useState(isFabricSignedIn());
-  const [username, setUsername] = useState("dr.md");
-  const [password, setPassword] = useState("test");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [org, setOrg] = useState<FabricOrg | null>(null);
@@ -35,7 +35,10 @@ export function FabricEntry() {
     getFabricKits().then((r) => setKits(r.kits)).catch(() => {});
   }, [signedIn]);
 
+  // Fail closed: no request leaves until the person has typed both a username and a password.
+  const canSignIn = !busy && username.trim() !== "" && password !== "";
   const doLogin = async () => {
+    if (!canSignIn) return;
     setBusy(true);
     setError(null);
     try {
@@ -73,7 +76,7 @@ export function FabricEntry() {
           onChange={(e) => setPassword(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && doLogin()}
         />
-        <button className={BTN} disabled={busy} onClick={doLogin}>
+        <button className={BTN} disabled={!canSignIn} onClick={doLogin}>
           {busy ? "Signing in…" : "Sign in"}
         </button>
         {error && <p className="text-[13px] text-red-500">{error}</p>}
