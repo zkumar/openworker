@@ -9,7 +9,7 @@ Add items below, one per line, for example:
 
 ## From OW-F-020 CI signal split, PR #24 (2026-11-25)
 - [ ] Decide the rail default and rewrite `surfaces/gui/e2e/rail-default.spec.ts`: UX-038 ruled "starts hidden" (2026-08-21) but ffba17c shipped "visible by default"; the first test in that file is quarantined (test.fixme) until the owner picks which default it should pin.
-- [ ] Remove the prefilled `dr.md` / `test` credentials rendered by `surfaces/gui/src/components/FabricBar.tsx`: OW-F-019 removed the baked identity from the backend only; the GUI identity bar still ships test credentials as defaults.
+- [x] Remove the prefilled `dr.md` / `test` credentials rendered by `surfaces/gui/src/components/FabricBar.tsx`: OW-F-019 removed the baked identity from the backend only; the GUI identity bar still ships test credentials as defaults. → OW-F-021-fabricbar-no-prefill (PR #26; also covers FabricEntry.tsx and FabricLogin.tsx)
 - [ ] Watch the two e2e tests seen flaky once on CI (`surfaces/gui/e2e/machines.spec.ts:339`, `surfaces/gui/e2e/reasoning.spec.ts:7`); stabilise or quarantine with reason if they recur.
 
 ## From OW-F-019 fabric credentials, PR #23 (2026-11-25)
@@ -22,7 +22,7 @@ Add items below, one per line, for example:
 - [ ] Restrict gate actions (`/resolve`, `/input`) to human or operator principals and bind the recorded actor to the authenticated key instead of the self-asserted `x-openworker-actor` header (OW-F-018 security review rounds 1 and 2).
 - [ ] Add a test for the Temporal workflow-level input wait loop (no Temporal test env today, so it is untested; OW-F-018 decision.md traceability S3/S4).
 - [ ] Handle the list form `visibility: ["app"]` in the app-only tool drop in `coworker/mcp/tools.py` (today only the string form is dropped).
-- [ ] Add the 10 vitest failures in `Sidebar.test.tsx` and `Composer.draft.test.tsx` to `docs/known-failures.md`.
+- [ ] Add the 10 vitest failures in `Sidebar.test.tsx` and `Composer.draft.test.tsx` to `docs/known-failures.md`. OW-F-021 (2026-11-30) confirmed they predate it on main and found the cause: the global `localStorage` is undefined under Node v26; record a GUI baseline there or pin the Node version.
 - [ ] Owner livecheck after PR #22 merges (tracking, not a code item): answer a gate live through a real MCP Apps host. Done 2026-11-26: the bridge installer re-pinned renderer digest `68a9fb7af768ef315516f56e0f4fdf8234e5b252a0e5748bc0091f5fe89d6fd9` and the fabric checkout is at 614a456. The gateway's `mcp` extra was installed into fabric's venv the same day, so the gateway can start; only the live answer itself remains.
 
 ## From OW-F-016 cite-back against fabric §14 (2026-11-13)
