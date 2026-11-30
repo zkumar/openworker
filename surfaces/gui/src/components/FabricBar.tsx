@@ -22,8 +22,8 @@ export function FabricBar() {
   const [role, setRole] = useState<string>(() => {
     try { return localStorage.getItem(ROLE_KEY) || ""; } catch { return ""; }
   });
-  const [username, setUsername] = useState("dr.md");
-  const [password, setPassword] = useState("test");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -45,7 +45,10 @@ export function FabricBar() {
     try { window.dispatchEvent(new Event("fabric:identity")); } catch { /* no window */ }
   }, [role]);
 
+  // Fail closed: no request leaves until the person has typed both a username and a password.
+  const canSignIn = !busy && username.trim() !== "" && password !== "";
   const doLogin = async () => {
+    if (!canSignIn) return;
     setBusy(true);
     setError(null);
     try {
@@ -109,7 +112,7 @@ export function FabricBar() {
           />
           <button
             className="h-7 px-2 rounded-md bg-accent text-white text-[12px] disabled:opacity-40"
-            disabled={busy}
+            disabled={!canSignIn}
             onClick={doLogin}
           >
             {busy ? "…" : "Sign in"}
