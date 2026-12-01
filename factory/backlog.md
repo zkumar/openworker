@@ -8,7 +8,7 @@ Add items below, one per line, for example:
 `- [ ] Add a "copy link" button next to each heading on docs pages`
 
 ## From OW-F-020 CI signal split, PR #24 (2026-11-25)
-- [ ] Decide the rail default and rewrite `surfaces/gui/e2e/rail-default.spec.ts`: UX-038 ruled "starts hidden" (2026-08-21) but ffba17c shipped "visible by default"; the first test in that file is quarantined (test.fixme) until the owner picks which default it should pin.
+- [x] Decide the rail default and rewrite `surfaces/gui/e2e/rail-default.spec.ts`: UX-038 ruled "starts hidden" (2026-08-21) but ffba17c shipped "visible by default"; the first test in that file is quarantined (test.fixme) until the owner picks which default it should pin. → OW-F-022-rail-default-visible (owner decision 2026-12-01: visible by default)
 - [x] Remove the prefilled `dr.md` / `test` credentials rendered by `surfaces/gui/src/components/FabricBar.tsx`: OW-F-019 removed the baked identity from the backend only; the GUI identity bar still ships test credentials as defaults. → OW-F-021-fabricbar-no-prefill (PR #26; also covers FabricEntry.tsx and FabricLogin.tsx)
 - [ ] Watch the two e2e tests seen flaky once on CI (`surfaces/gui/e2e/machines.spec.ts:339`, `surfaces/gui/e2e/reasoning.spec.ts:7`); stabilise or quarantine with reason if they recur.
 
