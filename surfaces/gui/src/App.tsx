@@ -424,9 +424,10 @@ export function App() {
   const [boardDetailId, setBoardDetailId] = useState<number | null>(null);
   // # team chat overlay — opened from the team entry's chat row.
   const [chatTeam, setChatTeam] = useState<string | null>(null);
-  // UX-038 follow-up (owner ruling 2026-08-21): the rail starts HIDDEN and the
-  // topbar toggle persists per-device. Deep links (artifact/board chips, Access)
-  // still force-show transiently — they never overwrite the stored preference.
+  // Owner decision 2026-12-01 (ratifies ffba17c, supersedes UX-038's 2026-08-21 ruling):
+  // the rail is VISIBLE by default and the topbar toggle persists per-device. Deep links
+  // (artifact/board chips, Access) force-show transiently; they never overwrite the
+  // stored preference. Pinned by e2e/rail-default.spec.ts.
   const [railHidden, setRailHidden] = useState<boolean>(() => {
     // Visible by default: the plan/artifacts rail is part of the workflow, not an opt-in.
     try { return localStorage.getItem(RAIL_HIDDEN_KEY) === "1"; } catch { return false; }

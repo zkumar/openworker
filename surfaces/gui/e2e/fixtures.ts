@@ -399,9 +399,10 @@ const PROVIDERS = [
 
 /** Install the API + WebSocket mocks on a page. Returns handles for assertions/seed data. */
 export async function mockApi(page: import("@playwright/test").Page) {
-  // The rail defaults to HIDDEN (UX-038 follow-up). Existing specs were written
-  // against a visible rail, so run them in the "user opened it" state; the
-  // default + persistence themselves are pinned by rail-default.spec.ts.
+  // The rail is visible by default (owner decision 2026-12-01). Existing specs were
+  // written against a visible rail, so store the "user opened it" state explicitly and
+  // stay independent of the default; the default + persistence themselves are pinned
+  // by rail-default.spec.ts, which sets the opt-out flag below.
   await page.addInitScript(() => {
     try {
       if (!localStorage.getItem("ocw-e2e-rail-default")) {
