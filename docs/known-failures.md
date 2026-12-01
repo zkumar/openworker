@@ -54,13 +54,6 @@ the same list CI's `pytest-gate` job runs, so the local and CI gates do not drif
   xfail, skipped or deselected to make it pass. Read the job, not the workflow badge.
 - `gui-unit` and `gui-e2e` block as before.
 
-**Quarantined e2e test** (`test.fixme`, so it is reported as skipped with its reason):
-- `surfaces/gui/e2e/rail-default.spec.ts` "rail is hidden by default; the toggle persists
-  across restarts". ffba17c ("rail visible by default") changed the shipped default this test
-  pins (UX-038 owner ruling 2026-08-21: "starts hidden"), and its probe
-  (`rail-toggle-artifacts`) no longer shows whether the rail is open. Rewriting it needs the
-  owner to decide which default is right.
-
 ## Parked — external services this deployment does not use
 Named explicitly so nobody mistakes "parked" for "passing". Not counted in the local gate:
 - `test_slack_*`, `test_fake_slack` — no Slack workspace, outbound sockets unavailable
