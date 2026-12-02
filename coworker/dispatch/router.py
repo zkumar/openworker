@@ -11,6 +11,7 @@ import json
 import os
 import threading
 from typing import Any, Callable, Optional
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -45,6 +46,28 @@ def fabric_credentials(username: Optional[str] = None,
     return username, password
 
 
+_LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
+
+
+def fabric_url(base: Optional[str] = None) -> str:
+    """The fabric base URL: the explicit value, else the sidecar environment, else the default.
+
+    Checked before any request so the password and bearer tokens never travel over plain http
+    off the machine: https for any host, http only for localhost, 127.0.0.1 or ::1. Anything else
+    refuses (status 0). The detail names the setting, never the URL, so userinfo is not echoed.
+    """
+    base = base or os.environ.get("REGAGENTIC_FABRIC_URL", "http://127.0.0.1:8766")
+    try:
+        parts = urlsplit(base.strip())
+        scheme, host = parts.scheme.lower(), parts.hostname or ""
+    except ValueError:
+        scheme, host = "", ""
+    if not host or not (scheme == "https" or (scheme == "http" and host in _LOCAL_HOSTS)):
+        raise FabricRefusal("fabric URL refused: set REGAGENTIC_FABRIC_URL to an https URL "
+                            "(http only for localhost, 127.0.0.1 or ::1)", 0)
+    return base.strip().rstrip("/")
+
+
 class CapabilityRouter:
     """The harness half of `frame → capability → execute → learn`."""
 
@@ -59,6 +82,7 @@ class CapabilityRouter:
     def _headers(self) -> dict[str, str]:
         if self._token is None:
             username, password = fabric_credentials(self._username, self._password)
+            fabric_url(self._base)          # OW-F-023: refuse before the password leaves
             with httpx.Client(timeout=10) as client:
                 response = client.post(f"{self._base}/api/auth/login",
                                        json={"username": username, "password": password})

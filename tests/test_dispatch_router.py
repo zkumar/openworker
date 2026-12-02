@@ -580,3 +580,82 @@ def test_durable_sign_login_5xx_stays_retryable(temporal_item):
         activities.sign_work_item(inbox_id, "dr.reviewer")
     assert failed.value.response.status_code == 503
     assert f"POST /api/runs/{RUN}/signoff" not in stub.calls
+
+
+# --- OW-F-023: an insecure fabric URL refuses before any request or credential leaves ---------
+
+INSECURE_FABRIC_URLS = pytest.mark.parametrize("url", [
+    "http://fabric.example.com:8766",
+    f"http://{FABRIC_USER}:{SENTINEL}@fabric.example.com",
+    "http://localhost.example.com:8766",
+    "ftp://127.0.0.1",
+    "https://",
+], ids=["http-remote", "http-remote-userinfo", "http-localhost-lookalike", "ftp", "no-host"])
+
+
+def _assert_url_refusal(refused, caplog):
+    assert "REGAGENTIC_FABRIC_URL" in refused.value.detail
+    assert refused.value.status == 0
+    assert SENTINEL not in refused.value.detail
+    assert FABRIC_USER not in refused.value.detail
+    assert all(SENTINEL not in record.getMessage() for record in caplog.records)
+
+
+@INSECURE_FABRIC_URLS
+def test_insecure_fabric_url_refuses_signing(signoff_item, monkeypatch, caplog, url):
+    import logging
+
+    from coworker.receipts import SIGNED_BODY_KEY
+
+    caplog.set_level(logging.DEBUG)
+    stub, manager, inbox_id = signoff_item
+    monkeypatch.setenv("REGAGENTIC_FABRIC_PASSWORD", SENTINEL)
+    monkeypatch.setenv("REGAGENTIC_FABRIC_URL", url)
+    with pytest.raises(router_module.FabricRefusal) as refused:
+        manager.sign_channel_item(manager.inbox.get(inbox_id).session_id)
+    _assert_url_refusal(refused, caplog)
+    assert stub.calls == [] and stub.logins == []
+    assert SIGNED_BODY_KEY not in manager.inbox.get(inbox_id).data
+
+
+@INSECURE_FABRIC_URLS
+def test_insecure_fabric_url_refuses_dispatch_before_login(fabric, monkeypatch, caplog, url):
+    import logging
+
+    caplog.set_level(logging.DEBUG)
+    stub = fabric(_undeclared)
+    monkeypatch.setenv("REGAGENTIC_FABRIC_PASSWORD", SENTINEL)
+    with pytest.raises(router_module.FabricRefusal) as refused:
+        CapabilityRouter(base=url, learn=False).route(dict(ITEM))
+    _assert_url_refusal(refused, caplog)
+    assert stub.calls == [] and stub.logins == []
+
+
+SECURE_OR_LOCAL_FABRIC_URLS = pytest.mark.parametrize("url", [
+    "https://fabric.example.com",
+    "http://127.0.0.1:8766",
+    "http://localhost:8766",
+    "http://LocalHost:8766",
+    "http://[::1]:8766",
+    None,
+], ids=["https-remote", "http-127", "http-localhost", "http-localhost-case", "http-ipv6-loopback",
+        "unset-default"])
+
+
+@SECURE_OR_LOCAL_FABRIC_URLS
+def test_secure_or_local_fabric_url_is_accepted_for_signing(signoff_item, monkeypatch, url):
+    stub, manager, inbox_id = signoff_item
+    if url is None:
+        monkeypatch.delenv("REGAGENTIC_FABRIC_URL", raising=False)
+    else:
+        monkeypatch.setenv("REGAGENTIC_FABRIC_URL", url)
+    manager.sign_channel_item(manager.inbox.get(inbox_id).session_id)
+    assert f"POST /api/runs/{RUN}/signoff" in stub.calls
+
+
+@SECURE_OR_LOCAL_FABRIC_URLS
+def test_secure_or_local_fabric_url_is_accepted_for_dispatch(fabric, url):
+    stub = fabric(_undeclared)
+    router = CapabilityRouter(learn=False) if url is None else CapabilityRouter(base=url, learn=False)
+    assert router.route(dict(ITEM))["framed"] is True
+    assert stub.logins == [{"username": FABRIC_USER, "password": FABRIC_PASSWORD}]

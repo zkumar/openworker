@@ -15,7 +15,7 @@ Add items below, one per line, for example:
 ## From OW-F-019 fabric credentials, PR #23 (2026-11-25)
 - [x] Give the signing-path fabric login a `raise_for_status`: a rejected login currently surfaces as `KeyError('access_token')` in `sign_error` instead of a clean refusal (`coworker/server/manager.py` `sign_channel_item`). → OW-F-023-fabric-secret-hardening
 - [ ] Withhold sidecar secrets from the other subprocess spawns that still inherit the full `os.environ`: `git_settings.py`, `workspace_safety.py`, `llamacpp_setup.py` and `openshell.py` (the agent shell in `coworker/tools/shell.py` already withholds them).
-- [ ] Validate `REGAGENTIC_FABRIC_URL` (require https for non-local hosts): today the fabric password could travel over plain http to a remote host.
+- [x] Validate `REGAGENTIC_FABRIC_URL` (require https for non-local hosts): today the fabric password could travel over plain http to a remote host. → OW-F-023-fabric-secret-hardening
 
 ## From OW-F-018 input gate rendering, PR #22 (2026-11-25)
 - [ ] Second input gate renders untyped (accepted at approval): fabric's `regagent_answer_input` reply at 614a456 carries field names without types, so after a first answer the renderer draws a second gate's fields as plain textareas; an `int` or `bool` field there gets refused and must be answered in Studio, and an idempotent reply leaves the footer empty. Fix is a fabric minor version returning `pending_input` in the answer reply, then `nextStopOf` in `surfaces/gui/src/views/WorkItemView.tsx` consumes it. Cross-repo: needs a features/<slug>.md entry in the workspace root.
