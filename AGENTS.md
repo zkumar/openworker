@@ -27,6 +27,7 @@ cd surfaces/gui && npx playwright test          # e2e (needs the sidecar + GUI r
 ```
 Sidecar: `COWORKER_API_TOKEN=<key> REGAGENTIC_FABRIC_USERNAME=<user> REGAGENTIC_FABRIC_PASSWORD=<password> .venv/bin/python -m coworker.server.run --port 8765`
 (no fabric identity is built in: without both variables, dispatch and signing refuse before contacting fabric)
+(`REGAGENTIC_FABRIC_URL` defaults to `http://127.0.0.1:8766`; it must be https, except that http is accepted for localhost, 127.0.0.1 and ::1; otherwise dispatch and signing refuse before contacting fabric)
 GUI: `cd surfaces/gui && npm run dev -- --port <PORT>`
 
 **No `--timeout` flag**: pytest-timeout is not installed.

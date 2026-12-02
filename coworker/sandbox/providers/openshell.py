@@ -36,6 +36,7 @@ from typing import Any, Callable, Optional, Sequence
 import yaml
 
 from ...secrets import state_dir
+from ...sidecar_env import child_env
 from ..bundle import build_runner_zipapp
 from ..registry import REGISTRY_LABEL, registry_id
 from ..transport import Transport
@@ -85,7 +86,7 @@ def _cli(*args: str, timeout: float = _CLI_TIMEOUT, check: bool = True) -> subpr
     # stdin must be closed: without a terminal, `openshell sandbox exec` reads ALL of stdin
     # before it sends anything (spike finding B), so an inherited open stdin hangs it.
     done = subprocess.run(
-        [exe, *args], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=timeout, env={**os.environ, "NO_COLOR": "1"}
+        [exe, *args], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=timeout, env={**child_env(), "NO_COLOR": "1"}
     )
     if check and done.returncode != 0:
         raise RuntimeError(f"`openshell {' '.join(args[:3])}` failed: {(done.stderr or done.stdout).strip()[-400:]}")
@@ -174,7 +175,7 @@ def image_present(image: Optional[str] = None) -> Optional[bool]:
         return None
     done = subprocess.run(
         [tool, "image", "inspect", image or sandbox_image()],
-        stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30,
+        stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30, env=child_env(),
     )
     return done.returncode == 0
 
@@ -246,7 +247,7 @@ class DenialLog:
         try:
             self._process = subprocess.Popen(
                 [exe, "logs", sandbox_name, "--tail", "--source", "sandbox"],
-                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env={**os.environ, "NO_COLOR": "1"},
+                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env={**child_env(), "NO_COLOR": "1"},
             )  # fmt: skip
         except OSError:
             return

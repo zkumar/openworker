@@ -8268,11 +8268,13 @@ class SessionManager:
             raise ValueError(f"session {session_id!r} carries no fabric run to sign")
         import httpx
 
-        from coworker.dispatch.router import fabric_credentials
+        from coworker.dispatch.router import fabric_credentials, fabric_url
 
         # OW-F-019: no configured fabric identity refuses here, before the freeze and before
         # any request, so a refused signature leaves the item exactly as it was.
+        # OW-F-023: so does a fabric URL that would send the password over plain http off-host.
         username, password = fabric_credentials()
+        fabric = fabric_url()
 
         # F-012: freeze the signed body NOW. The signature will append the run's final sealed
         # step, so the bytes the human authorises must be snapshotted before anything mutates —
@@ -8287,10 +8289,13 @@ class SessionManager:
         approval.data = {**(approval.data or {}), SIGNED_BODY_KEY: frozen}
         self.inbox._save()          # noqa: SLF001 — the freeze lands before the digest leaves
         digest = content_sha256(frozen)
-        fabric = os.environ.get("REGAGENTIC_FABRIC_URL", "http://127.0.0.1:8766")
         with httpx.Client(timeout=120) as client:
-            token = client.post(f"{fabric}/api/auth/login",
-                                json={"username": username, "password": password}).json()["access_token"]
+            # OW-F-023: a refused login is an HTTPStatusError naming the status, never a KeyError;
+            # nothing after it is called, and the Temporal path does not retry a 4xx.
+            login = client.post(f"{fabric}/api/auth/login",
+                                json={"username": username, "password": password})
+            login.raise_for_status()
+            token = login.json()["access_token"]
             # F-012 t02: tell the fabric what the human is about to authorise, BEFORE they sign
             # (fabric receipt-digest v1.0.0 — CONTRACTS.md §11, RFC 0053). A separate call on
             # purpose: the signoff endpoint keeps its zero body, since a signoff that could name

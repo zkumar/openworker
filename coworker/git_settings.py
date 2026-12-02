@@ -22,6 +22,8 @@ import subprocess
 from pathlib import Path
 from typing import Callable, Optional
 
+from .sidecar_env import child_env
+
 _TRUSTED_SCOPES = frozenset({"system", "global"})
 _TIMEOUT = 10.0
 _MAX_SUBMODULE_DEPTH = 3
@@ -190,7 +192,7 @@ def _git(args: list[str], cwd: Path, data: Optional[bytes] = None) -> Optional[s
     exe = shutil.which("git")
     if exe is None:
         return None
-    env = {**os.environ, "LC_ALL": "C", "GIT_OPTIONAL_LOCKS": "0", "GIT_TERMINAL_PROMPT": "0"}
+    env = {**child_env(), "LC_ALL": "C", "GIT_OPTIONAL_LOCKS": "0", "GIT_TERMINAL_PROMPT": "0"}
     feed = {"input": data} if data is not None else {"stdin": subprocess.DEVNULL}
     try:
         return subprocess.run(
