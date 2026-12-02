@@ -42,6 +42,7 @@ from typing import Any, Callable, Optional
 
 import httpx
 
+from ..sidecar_env import child_env
 from . import local_machine
 from .recommended import recommendation_for
 
@@ -91,7 +92,7 @@ def llama_version(path: Optional[str]) -> Optional[str]:
     if not path:
         return None
     try:
-        out = subprocess.run([path, "--version"], capture_output=True, text=True, timeout=15)
+        out = subprocess.run([path, "--version"], capture_output=True, text=True, timeout=15, env=child_env())
     except (OSError, subprocess.TimeoutExpired):
         return None
     m = re.search(r"version:\s*([^\s(]+)", (out.stdout or "") + (out.stderr or ""))
@@ -409,7 +410,7 @@ def _pick_port() -> int:
 
 def _is_llama_server(pid: int) -> bool:
     try:
-        out = subprocess.run(["ps", "-p", str(pid), "-o", "comm="], capture_output=True, text=True, timeout=5)
+        out = subprocess.run(["ps", "-p", str(pid), "-o", "comm="], capture_output=True, text=True, timeout=5, env=child_env())
     except (OSError, subprocess.TimeoutExpired):
         return False
     return out.stdout.strip().endswith("llama-server")
@@ -500,7 +501,7 @@ class LlamaCppRunner:
         return self._run("installing", lambda: self._install(brew))
 
     def _install(self, brew: str) -> None:
-        env = {**os.environ, "HOMEBREW_NO_ENV_HINTS": "1", "NONINTERACTIVE": "1"}
+        env = {**child_env(), "HOMEBREW_NO_ENV_HINTS": "1", "NONINTERACTIVE": "1"}
         env["PATH"] = ":".join([*_BIN_DIRS, env.get("PATH", "")])
         proc = subprocess.Popen(
             [brew, "install", "llama.cpp"],
@@ -599,10 +600,10 @@ class LlamaCppRunner:
         log = _state_path("llamacpp-server.log")
         log.parent.mkdir(parents=True, exist_ok=True)
         with open(log, "wb") as fh:
-            proc = subprocess.Popen(args, stdout=fh, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
+            proc = subprocess.Popen(args, stdout=fh, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True, env=child_env())
         watcher = subprocess.Popen(
             ["/bin/sh", "-c", 'while kill -0 "$0" 2>/dev/null; do sleep 2; done; kill "$1" 2>/dev/null', str(os.getpid()), str(proc.pid)],
-            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True,
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True, env=child_env(),
         )
         _state_path("llamacpp.pid").write_text(json.dumps({"pid": proc.pid, "watcher": watcher.pid}), encoding="utf-8")
         with self._lock:
@@ -901,7 +902,7 @@ def pick_gguf_file() -> dict[str, Any]:
     try:
         out = subprocess.run(
             ["osascript", "-e", 'tell application "System Events" to activate', "-e", script],
-            capture_output=True, text=True, timeout=600,
+            capture_output=True, text=True, timeout=600, env=child_env(),
         )
     except (OSError, subprocess.TimeoutExpired):
         return {"ok": False, "error": "no file chooser available"}
