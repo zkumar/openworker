@@ -22,7 +22,6 @@ when they exit or via `shell_task_kill`.
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 from typing import Optional
 
@@ -34,17 +33,8 @@ from ..sandbox.runner.executor import (
 )
 from ..sandbox.runner.executor import Executor as Executor
 from ..sandbox.runner.executor import LocalExecutor as _StdlibLocalExecutor
-
-_SIDECAR_ENV_VARS = (
-    "COWORKER_API_TOKEN",
-    "REGAGENTIC_FABRIC_USERNAME",
-    "REGAGENTIC_FABRIC_PASSWORD",
-)
-
-
-def _shell_base_env() -> dict[str, str]:
-    """The parent environment without OpenWorker's own API and fabric credentials."""
-    return {k: v for k, v in os.environ.items() if k not in _SIDECAR_ENV_VARS}
+from ..sidecar_env import SIDECAR_ENV_VARS as _SIDECAR_ENV_VARS  # noqa: F401
+from ..sidecar_env import child_env as _shell_base_env
 
 
 class LocalExecutor(_StdlibLocalExecutor):
