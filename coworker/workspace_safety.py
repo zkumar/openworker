@@ -28,6 +28,8 @@ import subprocess
 from pathlib import Path
 from typing import Any, Callable, Optional
 
+from .sidecar_env import child_env
+
 # Plain documents and raster images: nothing here is loaded and run by a build, test
 # runner, package manager, shell or browser. Formats that can carry script are NOT here,
 # however document-like: .html/.htm and .svg run JavaScript when opened, .xml can pull in
@@ -338,7 +340,7 @@ def _git(args: list[str], cwd: Path) -> Optional[subprocess.CompletedProcess]:
     exe = shutil.which("git")
     if exe is None:
         return None
-    env = {**os.environ, "GIT_OPTIONAL_LOCKS": "0"}  # never take the index lock to look
+    env = {**child_env(), "GIT_OPTIONAL_LOCKS": "0"}  # never take the index lock to look
     try:
         return subprocess.run(
             [exe, *args], cwd=str(cwd), capture_output=True, timeout=5, env=env, check=False
