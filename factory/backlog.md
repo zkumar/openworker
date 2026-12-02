@@ -13,7 +13,7 @@ Add items below, one per line, for example:
 - [ ] Watch the three e2e tests seen flaky once (`surfaces/gui/e2e/machines.spec.ts:339`, `surfaces/gui/e2e/reasoning.spec.ts:7` on CI; `surfaces/gui/e2e/machines.spec.ts:151` failed once under parallel load in the OW-F-022 approver's local full run, then passed 3 of 3 alone); stabilise or quarantine with reason if they recur.
 
 ## From OW-F-019 fabric credentials, PR #23 (2026-11-25)
-- [ ] Give the signing-path fabric login a `raise_for_status`: a rejected login currently surfaces as `KeyError('access_token')` in `sign_error` instead of a clean refusal (`coworker/server/manager.py` `sign_channel_item`).
+- [x] Give the signing-path fabric login a `raise_for_status`: a rejected login currently surfaces as `KeyError('access_token')` in `sign_error` instead of a clean refusal (`coworker/server/manager.py` `sign_channel_item`). → OW-F-023-fabric-secret-hardening
 - [ ] Withhold sidecar secrets from the other subprocess spawns that still inherit the full `os.environ`: `git_settings.py`, `workspace_safety.py`, `llamacpp_setup.py` and `openshell.py` (the agent shell in `coworker/tools/shell.py` already withholds them).
 - [ ] Validate `REGAGENTIC_FABRIC_URL` (require https for non-local hosts): today the fabric password could travel over plain http to a remote host.
 
