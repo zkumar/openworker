@@ -7,6 +7,9 @@
 Add items below, one per line, for example:
 `- [ ] Add a "copy link" button next to each heading on docs pages`
 
+## From OW-F-023 fabric secret hardening, PR #30 (2026-12-02)
+- [ ] Refuse or strip userinfo in `fabric_url()` (`coworker/dispatch/router.py`): an https `REGAGENTIC_FABRIC_URL` carrying `user:pass@` is accepted today, and httpx's error text includes the URL, so on a refused login or signoff that userinfo can reach the inline `sign_error`. Pre-existing on the signoff call; userinfo is not the configured credential mechanism (OW-F-023 security and compliance review notes).
+
 ## From OW-F-020 CI signal split, PR #24 (2026-11-25)
 - [x] Decide the rail default and rewrite `surfaces/gui/e2e/rail-default.spec.ts`: UX-038 ruled "starts hidden" (2026-08-21) but ffba17c shipped "visible by default"; the first test in that file is quarantined (test.fixme) until the owner picks which default it should pin. → OW-F-022-rail-default-visible (owner decision 2026-12-01: visible by default)
 - [x] Remove the prefilled `dr.md` / `test` credentials rendered by `surfaces/gui/src/components/FabricBar.tsx`: OW-F-019 removed the baked identity from the backend only; the GUI identity bar still ships test credentials as defaults. → OW-F-021-fabricbar-no-prefill (PR #26; also covers FabricEntry.tsx and FabricLogin.tsx)
