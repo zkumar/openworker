@@ -543,3 +543,40 @@ def test_credential_values_never_leak(fabric, monkeypatch, caplog):
     assert SENTINEL not in rejected.value.detail
     assert caplog.records, "the stubbed fabric calls were logged"
     assert all(SENTINEL not in record.getMessage() for record in caplog.records)
+
+
+# --- OW-F-023: a rejected signing-path login is a clean, status-carrying refusal ---------------
+
+def test_rejected_login_refuses_signing(signoff_item, monkeypatch):
+    stub, manager, inbox_id = signoff_item
+    monkeypatch.setenv("REGAGENTIC_FABRIC_PASSWORD", SENTINEL)
+    stub.login_response = _refused(401, "invalid username or password")
+    with pytest.raises(httpx.HTTPStatusError) as refused:
+        manager.sign_channel_item(manager.inbox.get(inbox_id).session_id)
+    assert refused.value.response.status_code == 401
+    assert stub.calls == ["POST /api/auth/login"], "nothing after the refused login is called"
+    assert SENTINEL not in str(refused.value)
+    assert "access_token" not in str(refused.value)
+
+
+def test_durable_sign_login_4xx_is_a_non_retryable_refusal(temporal_item):
+    from temporalio.exceptions import ApplicationError
+
+    from coworker.dispatch.temporal_workflow import REFUSAL_ERROR
+
+    stub, _, inbox_id, activities = temporal_item
+    stub.login_response = _refused(401, "invalid username or password")
+    with pytest.raises(ApplicationError) as refused:
+        activities.sign_work_item(inbox_id, "dr.reviewer")
+    assert refused.value.type == REFUSAL_ERROR == "FabricRefusal"
+    assert refused.value.non_retryable is True
+    assert f"POST /api/runs/{RUN}/signoff" not in stub.calls
+
+
+def test_durable_sign_login_5xx_stays_retryable(temporal_item):
+    stub, _, inbox_id, activities = temporal_item
+    stub.login_response = _refused(503, "fabric is restarting")
+    with pytest.raises(httpx.HTTPStatusError) as failed:
+        activities.sign_work_item(inbox_id, "dr.reviewer")
+    assert failed.value.response.status_code == 503
+    assert f"POST /api/runs/{RUN}/signoff" not in stub.calls
